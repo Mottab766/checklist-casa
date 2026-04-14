@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Checklist Reforma e Decoração</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .task-item {
+            transition: all 0.2s ease;
+        }
+
+        input[type="checkbox"]:checked + label {
+            text-decoration: line-through;
+            color: #94a3b8;
+        }
+
+        /* Estilo para toque no celular */
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+        }
+
+        .checkbox-wrapper:active {
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div class="max-w-md mx-auto px-4 pt-8">
+        <!-- Cabeçalho Fixo ou Estatísticas -->
+        <header class="bg-white rounded-3xl p-6 shadow-sm mb-6 border border-slate-200">
+            <h1 class="text-2xl font-bold text-slate-800">Minha Reforma 🏠</h1>
+            <p class="text-slate-500 text-sm mb-4">Gerencie os detalhes do seu lar.</p>
+            
+            <div class="relative pt-1">
+                <div class="flex mb-2 items-center justify-between">
+                    <div>
+                        <span id="badge" class="text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-indigo-600 bg-indigo-200">
+                            Em progresso
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span id="progress-percent" class="text-xs font-semibold inline-block text-indigo-600">
+                            0%
+                        </span>
+                    </div>
+                </div>
+                <div class="overflow-hidden h-2 mb-4 text-xs flex rounded bg-indigo-100">
+                    <div id="progress-bar" style="width:0%" class="shadow-none flex flex-col text-center whitespace-nowrap text-white justify-center bg-indigo-500 transition-all duration-500"></div>
+                </div>
+                <p id="counter-text" class="text-center text-xs text-slate-400">0 de 0 tarefas concluídas</p>
+            </div>
+        </header>
+
+        <!-- Container de Categorias -->
+        <div id="main-content" class="space-y-4">
+            <!-- Inserido via JS -->
+        </div>
+
+        <!-- Botão de Reset Discreto -->
+        <div class="mt-8 mb-4 text-center">
+            <button onclick="resetApp()" class="text-xs text-slate-400 underline decoration-dotted">Limpar todo o progresso</button>
+        </div>
+    </div>
+
+    <script>
+        const tasksData = {
+            "Sala": [
+                "Passar massa e pintar parede de jantar", "Comprar aparador", "Quadro de Athena", "Passa fio", 
+                "Limpeza do sofá", "Trocar a cortina", "Comprar abajur", "Planta", "Comprar mesa de jantar", 
+                "Centro de mesa", "Decorações", "Cantinho de Athena", "Realocar as poltronas", "Luminária"
+            ],
+            "Corredor": ["Pintar", "Espelho", "Quadros e antiquario", "Tapete"],
+            "Quarto": ["Cama E colchão", "Comprar da penteadeira", "Cantinho do espelho", "Trocar luminária"],
+            "Escritório": ["Parede externa", "Parede interna", "Quadros com diploma", "Cadeira Júlia", "Gaveteiro"],
+            "Banheiro": ["Bandejas decorativas", "Terminar o alisar da porta", "Pintar o teto", "Porta papel higiênico", "Desentupir o chuveiro"],
+            "Cozinha": [
+                "Fazer a porta da área", "Pintar o azulejo", "Consertar portas do armário", "Pintas pratos", 
+                "Decoração", "Luz em cima da pia", "Passadeira", "Trocar luva de forno", "Comprar um sugar", 
+                "Tomada do microondas", "Trocar interruptores"
+            ],
+            "Área": ["Fechar buraco do respirar", "Trocar o tanque"],
+            "Área externa": ["Trocar a porta de entrada da casa", "Trocar tapetes", "Pintar", "Colocar planta", "Decoração de porta"]
+        };
+
+        const STORAGE_KEY = 'reforma_app_data';
+        let userProgress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+        function render() {
+            const container = document.getElementById('main-content');
+            container.innerHTML = '';
+
+            Object.keys(tasksData).forEach(room => {
+                const section = document.createElement('div');
+                section.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden';
+                
+                let html = `
+                    <div class="bg-slate-50 px-6 py-3 border-b border-slate-100">
+                        <h2 class="font-bold text-slate-700 uppercase text-xs tracking-wider">${room}</h2>
+                    </div>
+                    <div class="divide-y divide-slate-50">
+                `;
+
+                tasksData[room].forEach((task, index) => {
+                    const taskId = `${room}-${index}`.toLowerCase().replace(/\s+/g, '-');
+                    const checked = userProgress[taskId] ? 'checked' : '';
+                    
+                    html += `
+                        <div class="checkbox-wrapper" onclick="toggleTask('${taskId}')">
+                            <input type="checkbox" id="${taskId}" ${checked} 
+                                class="w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-0 pointer-events-none"
+                                onclick="event.stopPropagation(); toggleTask('${taskId}')">
+                            <label for="${taskId}" class="ml-4 text-slate-600 text-sm font-medium flex-1 cursor-pointer">
+                                ${task}
+                            </label>
+                        </div>
+                    `;
+                });
+
+                html += `</div>`;
+                section.innerHTML = html;
+                container.appendChild(section);
+            });
+            updateStats();
+        }
+
+        function toggleTask(id) {
+            userProgress[id] = !userProgress[id];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(userProgress));
+            
+            // Atualiza o checkbox visualmente sem re-renderizar tudo (performance mobile)
+            const cb = document.getElementById(id);
+            if (cb) cb.checked = userProgress[id];
+            
+            updateStats();
+        }
+
+        function updateStats() {
+            const total = Object.values(tasksData).flat().length;
+            const completed = Object.keys(userProgress).filter(key => userProgress[key] === true).length;
+            const percent = Math.round((completed / total) * 100) || 0;
+
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-percent').innerText = percent + '%';
+            document.getElementById('counter-text').innerText = `${completed} de ${total} tarefas concluídas`;
+            
+            const badge = document.getElementById('badge');
+            if (percent === 100) {
+                badge.innerText = "Concluído! 🎉";
+                badge.className = "text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-green-600 bg-green-200";
+            } else {
+                badge.innerText = "Em progresso";
+                badge.className = "text-xs font-semibold inline-block py-1 px-2 uppercase rounded-full text-indigo-600 bg-indigo-200";
+            }
+        }
+
+        function resetApp() {
+            if (confirm("Deseja realmente zerar todo o checklist?")) {
+                userProgress = {};
+                localStorage.removeItem(STORAGE_KEY);
+                render();
+            }
+        }
+
+        // Inicializar
+        render();
+    </script>
+</body>
+</html>
